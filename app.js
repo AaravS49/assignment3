@@ -34,10 +34,8 @@ function ranked(index = state.end, start = state.start, mode = state.mode) {
 
 const full = ranked(last, 0, "percent")[0];
 const recent = ranked(last, last - 12, "percent")[0];
-const highest = ranked(last, 0, "dollars")[0];
 $("full-insight").textContent = `${full.metro.name} led with ${percent(full.value)}.`;
 $("recent-insight").textContent = `${recent.metro.name} rose the most, at ${percent(recent.value)}.`;
-$("levels-insight").textContent = `${highest.metro.name} reached ${money(highest.value)} in ${monthName(last)}.`;
 
 for (const id of ["start", "end", "inspect"]) {
   dates.forEach((_, index) => $(id).add(new Option(monthName(index), index)));
@@ -58,15 +56,15 @@ function render() {
   $("ranking-description").textContent = state.mode === "percent"
     ? `Ranked by percentage change · ${range}`
     : `Ranked by asking rent · ${monthName(state.end)}`;
-  const story = state.end === last
-    ? state.start === 0 ? (state.mode === "dollars" ? "levels" : "full")
-      : state.start === last - 12 && state.mode === "percent" ? "recent" : ""
+  const story = state.end === last && state.mode === "percent"
+    ? state.start === 0 ? "full" : state.start === last - 12 ? "recent" : ""
     : "";
   document.querySelectorAll("[data-story]").forEach((button) => {
     button.setAttribute("aria-pressed", button.dataset.story === story);
   });
   renderRanking();
   renderChart();
+  renderMap();
 }
 
 function renderRanking() {
@@ -221,19 +219,23 @@ $("mode").addEventListener("change", (event) => {
   state.mode = event.target.value;
   render();
 });
-$("ranking").addEventListener("click", (event) => {
-  const button = event.target.closest("[data-rank]");
-  if (!button) return;
-  const rank = +button.dataset.rank;
+function toggleMetro(rank) {
   if (state.selected.includes(rank)) {
     state.selected = state.selected.filter((id) => id !== rank);
   } else if (state.selected.length < palette.length) {
     state.selected.push(rank);
   } else {
-    $("selection-status").textContent = "Three metros highlighted. Deselect one to add another.";
+    const message = "Three metros highlighted. Deselect one to add another.";
+    $("selection-status").textContent = message;
+    $("map-readout").textContent = message;
     return;
   }
   render();
+}
+
+$("ranking").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-rank]");
+  if (button) toggleMetro(+button.dataset.rank);
 });
 $("clear").addEventListener("click", () => {
   state.selected = [];
@@ -244,8 +246,8 @@ document.querySelector(".stories").addEventListener("click", (event) => {
   const button = event.target.closest("[data-story]");
   if (!button) return;
   const story = button.dataset.story;
-  state.mode = story === "levels" ? "dollars" : "percent";
-  const leader = story === "levels" ? highest : story === "recent" ? recent : full;
+  state.mode = "percent";
+  const leader = story === "recent" ? recent : full;
   state.selected = [leader.metro.rank];
   setRange(story === "recent" ? last - 12 : 0, last);
 });
@@ -258,6 +260,88 @@ svg.addEventListener("pointermove", (event) => {
   state.month = month;
   inspectMonth();
 });
+
+const metroMap = $("metro-map");
+metroMap.setAttribute("viewBox", mapData.viewBox);
+const statesLayer = mark("g", { class: "map-states", "aria-hidden": "true" }, metroMap);
+for (const path of mapData.states) mark("path", { d: path }, statesLayer);
+
+const markerOffsets = {
+  "Los Angeles, CA": [-10, 5],
+  "Riverside, CA": [12, -4],
+  "Philadelphia, PA": [-9, 5],
+  "New York, NY": [9, -3],
+};
+const connectors = mark("g", { class: "map-connectors", "aria-hidden": "true" }, metroMap);
+const markerLayer = mark("g", {}, metroMap);
+let activeMetro = null;
+
+function updateMapReadout() {
+  const metro = activeMetro ?? metros.find(({ rank }) => state.selected[0] === rank);
+  $("map-readout").textContent = metro
+    ? `${metro.name} · ${valueLabel(metric(metro, state.end))}`
+    : "Choose a metro to compare its trend.";
+}
+
+const mapMarkers = metros.map((metro) => {
+  const [x, y] = mapData.cities[metro.name];
+  const [dx, dy] = markerOffsets[metro.name] ?? [0, 0];
+  if (dx || dy) mark("line", { x1: x, y1: y, x2: x + dx, y2: y + dy }, connectors);
+  const button = mark("g", {
+    class: "map-marker", role: "button", tabindex: 0, transform: `translate(${x + dx}, ${y + dy})`,
+  }, markerLayer);
+  const title = mark("title", {}, button);
+  mark("circle", { class: "map-hit", r: 15 }, button);
+  const bubble = mark("circle", { class: "map-bubble" }, button);
+  const ring = mark("circle", { class: "map-ring" }, button);
+  function show() {
+    activeMetro = metro;
+    updateMapReadout();
+  }
+  function hide() {
+    activeMetro = null;
+    updateMapReadout();
+  }
+  button.addEventListener("pointerenter", show);
+  button.addEventListener("pointerleave", () => {
+    if (document.activeElement !== button) hide();
+  });
+  button.addEventListener("focus", show);
+  button.addEventListener("blur", hide);
+  button.addEventListener("click", () => toggleMetro(metro.rank));
+  button.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      toggleMetro(metro.rank);
+    }
+  });
+  return { metro, button, title, bubble, ring };
+});
+
+function renderMap() {
+  $("map-period").textContent = state.mode === "percent"
+    ? `Percentage change · ${monthName(state.start)} to ${monthName(state.end)}`
+    : `Typical monthly asking rent · ${monthName(state.end)}`;
+  $("map-scale").textContent = state.mode === "percent"
+    ? "Larger circles show bigger changes. Green indicates an increase and orange a decrease."
+    : "Larger circles show higher monthly asking rents.";
+  const values = mapMarkers.map(({ metro }) => metric(metro, state.end));
+  const max = Math.max(1, ...values.map(Math.abs));
+  for (const [index, { metro, button, title, bubble, ring }] of mapMarkers.entries()) {
+    const value = values[index];
+    const radius = Math.sqrt(16 + 105 * Math.abs(value) / max);
+    const selected = state.selected.includes(metro.rank);
+    const label = `${metro.name} · ${valueLabel(value)}`;
+    title.textContent = label;
+    button.setAttribute("aria-label", label);
+    button.setAttribute("aria-pressed", selected);
+    button.style.setProperty("--marker-color", color(metro));
+    bubble.setAttribute("r", radius);
+    bubble.setAttribute("fill", value < 0 ? "#a04427" : value === 0 ? "#647b74" : "#08695c");
+    ring.setAttribute("r", radius + 3);
+  }
+  updateMapReadout();
+}
 
 state.selected = [full.metro.rank];
 render();

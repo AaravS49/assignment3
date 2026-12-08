@@ -6,6 +6,7 @@
   <title>Tracking Rent Across 15 U.S. Metros</title>
   <link rel="stylesheet" href="styles.css">
   <script defer src="data/rents.js"></script>
+  <script defer src="data/map.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -13,13 +14,12 @@
   <header>
     <p class="kicker">U.S. RENT TRENDS · 2015–2026</p>
     <h1>Tracking Rent Across<br>15 U.S. Metros</h1>
-    <p class="intro">Explore where asking rents are highest, where they rose fastest, and how the answer changes with your starting month.</p>
+    <p class="intro">Explore how asking rents changed across major metros and how the answer shifts with your starting month.</p>
   </header>
 
   <section class="stories" aria-label="Explore key findings">
     <button type="button" data-story="full" aria-pressed="true"><strong>Over the full period</strong><span id="full-insight"></span></button>
     <button type="button" data-story="recent" aria-pressed="false"><strong>Over the latest year</strong><span id="recent-insight"></span></button>
-    <button type="button" data-story="levels" aria-pressed="false"><strong>Highest asking rents</strong><span id="levels-insight"></span></button>
   </section>
 
   <section class="panel" aria-labelledby="trend-title">
@@ -49,10 +49,23 @@
     <div id="ranking"></div>
   </section>
 
+  <section class="panel" aria-labelledby="map-title">
+    <div class="panel-head">
+      <div><h2 id="map-title">Rent across the U.S.</h2><p id="map-period"></p></div>
+    </div>
+    <p class="hint" id="map-instructions">Hover or focus on a metro to see its value. Select a marker to highlight that metro across all three views.</p>
+    <svg id="metro-map" role="group" aria-labelledby="map-title" aria-describedby="map-instructions"></svg>
+    <div class="map-key">
+      <p id="map-scale"></p>
+      <p id="map-readout" aria-live="polite"></p>
+    </div>
+  </section>
+
   <footer>
     <h2>Data and methods</h2>
     <p>Source: <a href="https://www.zillow.com/research/data/">Zillow Observed Rent Index (ZORI)</a>, seasonally adjusted, multifamily residences, metro geography. This index tracks typical asking rents in nominal U.S. dollars.</p>
     <p>The sample includes Zillow SizeRank 1–15 and excludes the national series. Percentage changes compare each metro with its own rent in the selected start month. Values are rounded for display.</p>
+    <p>Map boundaries from the <a href="https://www.census.gov/geographies/mapping-files/2024/geo/carto-boundary-file.html">U.S. Census Bureau</a>. Markers are placed near each metro’s principal city.</p>
     <p id="credits">CMSC471 · Assignment 3 · Group 15 · Aryaman</p>
   </footer>
 </main>

@@ -15,7 +15,7 @@ h1, h2, p { margin: 0; }
 h1 { font: 500 clamp(2.8rem, 8vw, 6.3rem)/.98 Georgia, serif; letter-spacing: -.055em; }
 h2 { font: 500 clamp(1.45rem, 3.5vw, 2.25rem)/1.12 Georgia, serif; letter-spacing: -.035em; }
 .intro { margin-top: 20px; max-width: 62ch; font-size: 1.1rem; color: var(--muted); }
-.stories { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px; }
+.stories { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 18px; }
 button, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid #096dc0; outline-offset: 3px; }
@@ -42,6 +42,18 @@ svg text { font: 11px system-ui, sans-serif; fill: var(--muted); }
 .track { position: relative; height: 12px; }
 .track::before { content: ""; position: absolute; inset: -3px auto -3px var(--zero); border-left: 1px solid #8b9c95; }
 .bar { position: absolute; height: 100%; border-radius: 2px; background: currentColor; }
+#metro-map { display: block; width: 100%; margin-top: 10px; background: #f2f7f7; border-radius: 9px; }
+.map-states { fill: #e1e9e1; fill-rule: evenodd; stroke: #a8b9b0; stroke-width: .7; }
+.map-connectors { stroke: #667d74; stroke-width: 1; }
+.map-marker { cursor: pointer; }
+.map-hit { fill: transparent; }
+.map-bubble { stroke: #fff; stroke-width: 1.5; }
+.map-ring { fill: none; stroke: transparent; stroke-width: 2.5; pointer-events: none; }
+.map-marker[aria-pressed="true"] .map-ring { stroke: var(--marker-color); }
+.map-marker:focus-visible .map-ring, .map-marker:hover .map-ring { stroke: #173e71; }
+.map-key { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; padding-top: 10px; font-size: .88rem; }
+#map-scale { color: var(--muted); }
+#map-readout { font-weight: 650; }
 footer { font-size: .9rem; color: var(--muted); padding: 18px 0 42px; }
 footer p { margin-top: 7px; max-width: 80ch; }
 a { color: var(--accent); }
