@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tracking Rent Across 15 U.S. Metros</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="data/rents.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<main>
+  <header>
+    <p class="kicker">U.S. RENT TRENDS · 2015–2026</p>
+    <h1>Tracking Rent Across<br>15 U.S. Metros</h1>
+    <p class="intro">Explore where asking rents are highest, where they rose fastest, and how the answer changes with your starting month.</p>
+  </header>
+
+  <section class="stories" aria-label="Explore key findings">
+    <button type="button" data-story="full" aria-pressed="true"><strong>Over the full period</strong><span id="full-insight"></span></button>
+    <button type="button" data-story="recent" aria-pressed="false"><strong>Over the latest year</strong><span id="recent-insight"></span></button>
+    <button type="button" data-story="levels" aria-pressed="false"><strong>Highest asking rents</strong><span id="levels-insight"></span></button>
+  </section>
+
+  <section class="panel" aria-labelledby="trend-title">
+    <div class="panel-head">
+      <div><h2 id="trend-title">Monthly rent trends</h2><p id="trend-description"></p></div>
+      <fieldset id="mode"><legend>Show rent as</legend>
+        <label><input type="radio" name="mode" value="percent" checked> % change</label>
+        <label><input type="radio" name="mode" value="dollars"> Dollars</label>
+      </fieldset>
+    </div>
+    <div class="controls">
+      <label>Start <select id="start"></select></label>
+      <label>End <select id="end"></select></label>
+      <label>Inspect month <select id="inspect"></select></label>
+    </div>
+    <p class="hint">Move across the chart to inspect a month. Select up to three metros in the ranking to highlight them here.</p>
+    <svg id="trend" role="img" aria-labelledby="svg-title svg-description"></svg>
+    <div id="readout"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="ranking-title">
+    <div class="panel-head">
+      <div><h2 id="ranking-title">Metro ranking</h2><p id="ranking-description"></p></div>
+      <button type="button" id="clear">Clear highlights</button>
+    </div>
+    <p id="selection-status" class="hint" aria-live="polite"></p>
+    <div id="ranking"></div>
+  </section>
+
+  <footer>
+    <h2>Data and methods</h2>
+    <p>Source: <a href="https://www.zillow.com/research/data/">Zillow Observed Rent Index (ZORI)</a>, seasonally adjusted, multifamily residences, metro geography. This index tracks typical asking rents in nominal U.S. dollars.</p>
+    <p>The sample includes Zillow SizeRank 1–15 and excludes the national series. Percentage changes compare each metro with its own rent in the selected start month. Values are rounded for display.</p>
+    <p id="credits">CMSC471 · Assignment 3 · Group 15 · Aryaman</p>
+  </footer>
+</main>
+</body>
+</html>
