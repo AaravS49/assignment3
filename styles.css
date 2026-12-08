@@ -13,13 +13,13 @@ header { padding: clamp(40px, 8vw, 90px) 0 25px; }
 .kicker { color: var(--accent); font-size: .75rem; font-weight: 750; letter-spacing: .16em; }
 h1, h2, p { margin: 0; }
 h1 { font: 500 clamp(2.8rem, 8vw, 6.3rem)/.98 Georgia, serif; letter-spacing: -.055em; }
+.byline { margin-top: 16px; color: var(--muted); }
 h2 { font: 500 clamp(1.45rem, 3.5vw, 2.25rem)/1.12 Georgia, serif; letter-spacing: -.035em; }
-.intro { margin-top: 20px; max-width: 62ch; font-size: 1.1rem; color: var(--muted); }
 .stories { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 18px; }
 button, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid #096dc0; outline-offset: 3px; }
-.stories button, #clear { background: #fff; border: 1px solid var(--line); border-radius: 9px; }
+.stories button { background: #fff; border: 1px solid var(--line); border-radius: 9px; }
 .stories button { padding: 15px; text-align: left; }
 .stories button[aria-pressed="true"] { background: #e2efe8; border-color: var(--accent); }
 .stories span { display: block; margin-top: 4px; color: var(--muted); font-size: .9rem; }
@@ -27,14 +27,18 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px s
 .panel-head, .controls { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
 .panel-head p, .hint { color: var(--muted); font-size: .9rem; margin-top: 6px; }
 .controls { justify-content: flex-start; margin: 16px 0 10px; }
-.controls label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: .88rem; }
-select, #clear { border: 1px solid var(--line); background: #fff; border-radius: 6px; padding: 5px 8px; }
+.date-control { flex-wrap: nowrap; gap: 6px; }
+.date-control legend { margin-bottom: 4px; color: var(--ink); }
+.date-control select { min-width: 70px; }
+select { border: 1px solid var(--line); background: #fff; border-radius: 6px; padding: 5px 8px; }
 fieldset { display: flex; flex-wrap: wrap; gap: 10px; border: 0; padding: 0; margin: 0; font-size: .9rem; }
 legend { padding: 0; color: var(--muted); font-size: .8rem; }
 input { accent-color: var(--accent); }
 #trend { display: block; width: 100%; margin-top: 10px; overflow: visible; }
 svg text { font: 11px system-ui, sans-serif; fill: var(--muted); }
-#readout { min-height: 45px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: .88rem; padding: 10px 0 0; }
+.metro-control { display: flex; align-items: center; gap: 6px; align-self: flex-end; font-size: .88rem; }
+#chart-month { text-align: center; font-size: .9rem; font-weight: 650; margin-top: 4px; }
+#readout { min-height: 45px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 14px; font-size: .88rem; padding: 10px 0 0; }
 #ranking { display: grid; gap: 4px; margin-top: 10px; }
 .rank-row { display: grid; grid-template-columns: minmax(110px, 1fr) minmax(40px, 2fr) 74px; align-items: center; text-align: left; gap: 10px; border: 1px solid transparent; background: #f4f7f5; border-radius: 5px; padding: 6px 8px; }
 .rank-row[aria-pressed="true"] { border-color: currentColor; }
@@ -52,9 +56,14 @@ svg text { font: 11px system-ui, sans-serif; fill: var(--muted); }
 .map-marker[aria-pressed="true"] .map-ring { stroke: var(--marker-color); }
 .map-marker:focus-visible .map-ring, .map-marker:hover .map-ring { stroke: #173e71; }
 .map-key { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; padding-top: 10px; font-size: .88rem; }
-#map-scale { color: var(--muted); }
 #map-readout { font-weight: 650; }
+.metro-stats { margin-top: 14px; padding: 14px; background: #f4f7f5; border: 1px solid var(--line); border-radius: 9px; }
+.metro-stats h3 { margin: 0 0 9px; font-size: 1rem; }
+.metro-stats dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 8px 14px; margin: 0; }
+.metro-stats dt { color: var(--muted); font-size: .83rem; }
+.metro-stats dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; }
 footer { font-size: .9rem; color: var(--muted); padding: 18px 0 42px; }
+footer h2 + h2, footer p + h2 { margin-top: 16px; }
 footer p { margin-top: 7px; max-width: 80ch; }
 a { color: var(--accent); }
 @media (max-width: 560px) {

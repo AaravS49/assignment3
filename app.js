@@ -2,8 +2,7 @@
 
 const { dates, metros } = rentData;
 const last = dates.length - 1;
-const state = { start: 0, end: last, month: last, mode: "percent", selected: [] };
-const palette = ["#08695c", "#a23a27", "#54479e"];
+const state = { start: 0, end: last, month: last, mode: "percent", metro: null };
 const monthFormat = new Intl.DateTimeFormat("en-US", {
   month: "short", year: "numeric", timeZone: "UTC",
 });
@@ -16,7 +15,8 @@ const money = (value) => currency.format(value);
 const percent = (value) => `${value > 0 ? "+" : ""}${value.toFixed(1)}%`;
 const valueLabel = (value) => value === null ? "—" :
   state.mode === "dollars" ? money(value) : percent(value);
-const color = (metro) => palette[state.selected.indexOf(metro.rank)] ?? "#647b74";
+const selectedMetro = () => metros.find(({ rank }) => rank === state.metro);
+const color = (metro) => metro.rank === state.metro ? "#08695c" : "#647b74";
 
 function metric(metro, index, start = state.start, mode = state.mode) {
   const rent = metro.rents[index];
@@ -37,17 +37,70 @@ const recent = ranked(last, last - 12, "percent")[0];
 $("full-insight").textContent = `${full.metro.name} led with ${percent(full.value)}.`;
 $("recent-insight").textContent = `${recent.metro.name} rose the most, at ${percent(recent.value)}.`;
 
-for (const id of ["start", "end", "inspect"]) {
-  dates.forEach((_, index) => $(id).add(new Option(monthName(index), index)));
+const monthsByYear = new Map();
+const monthOnly = new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" });
+dates.forEach((date, index) => {
+  const year = date.slice(0, 4);
+  if (!monthsByYear.has(year)) monthsByYear.set(year, []);
+  monthsByYear.get(year).push(index);
+});
+
+function bindDateControl(id, onChange) {
+  const year = $(id + "-year");
+  const month = $(id + "-month");
+  let shownYear, shownMin, shownMax;
+  let min, max;
+  for (const label of monthsByYear.keys()) year.add(new Option(label, label));
+
+  year.addEventListener("change", () => {
+    const previousMonth = dates[+month.value].slice(5, 7);
+    const available = monthsByYear.get(year.value).filter((index) => index >= min && index <= max);
+    const closest = available.find((index) => dates[index].slice(5, 7) >= previousMonth);
+    onChange(closest ?? available.at(-1));
+  });
+  month.addEventListener("change", () => onChange(+month.value));
+
+  return (index, first, last) => {
+    min = first;
+    max = last;
+    const selectedYear = dates[index].slice(0, 4);
+    if (first !== shownMin || last !== shownMax) {
+      for (const option of year.options) {
+        const indices = monthsByYear.get(option.value);
+        option.disabled = indices.at(-1) < first || indices[0] > last;
+      }
+    }
+    if (selectedYear !== shownYear || first !== shownMin || last !== shownMax) {
+      month.replaceChildren(...monthsByYear.get(selectedYear).map((monthIndex) => {
+        const option = new Option(monthOnly.format(new Date(dates[monthIndex])), monthIndex);
+        option.disabled = monthIndex < first || monthIndex > last;
+        return option;
+      }));
+      shownYear = selectedYear;
+      shownMin = first;
+      shownMax = last;
+    }
+    year.value = selectedYear;
+    month.value = index;
+  };
 }
 
+const syncStart = bindDateControl("start", (start) => setRange(start, Math.max(state.end, start + 1)));
+const syncEnd = bindDateControl("end", (end) => setRange(Math.min(state.start, end - 1), end));
+const metroSelect = $("metro");
+metroSelect.add(new Option("All metros", ""));
+for (const metro of [...metros].sort((a, b) => a.name.localeCompare(b.name))) {
+  metroSelect.add(new Option(metro.name, metro.rank));
+}
+metroSelect.addEventListener("change", () => {
+  state.metro = Number(metroSelect.value) || null;
+  render();
+});
+
 function render() {
-  for (const [id, value] of [["start", state.start], ["end", state.end], ["inspect", state.month]]) {
-    $(id).value = value;
-  }
-  for (const option of $("inspect").options) {
-    option.disabled = +option.value < state.start || +option.value > state.end;
-  }
+  syncStart(state.start, 0, last - 1);
+  syncEnd(state.end, 1, last);
+  metroSelect.value = state.metro ?? "";
   document.querySelector(`input[value="${state.mode}"]`).checked = true;
   const range = `${monthName(state.start)} to ${monthName(state.end)}`;
   $("trend-description").textContent = state.mode === "percent"
@@ -79,8 +132,8 @@ function renderRanking() {
     button.type = "button";
     button.className = "rank-row";
     button.dataset.rank = metro.rank;
-    button.style.color = state.selected.includes(metro.rank) ? color(metro) : "var(--ink)";
-    button.setAttribute("aria-pressed", state.selected.includes(metro.rank));
+    button.style.color = metro.rank === state.metro ? color(metro) : "var(--ink)";
+    button.setAttribute("aria-pressed", metro.rank === state.metro);
     button.innerHTML = `<span></span><span class="track" aria-hidden="true"><span class="bar"></span></span><span class="value"></span>`;
     button.firstElementChild.textContent = metro.name;
     button.lastElementChild.textContent = valueLabel(value);
@@ -93,8 +146,6 @@ function renderRanking() {
     return button;
   }));
   if (activeRank) $("ranking").querySelector(`[data-rank="${activeRank}"]`)?.focus({ preventScroll: true });
-  $("selection-status").textContent = `${state.selected.length} of 3 metro highlights selected`;
-  $("clear").disabled = state.selected.length === 0;
 }
 
 const svg = $("trend");
@@ -109,14 +160,27 @@ function mark(tag, attributes, parent, label) {
   return node;
 }
 
+const trend = d3.select(svg);
+const trendTitle = trend.append("title").attr("id", "svg-title");
+const trendDescription = trend.append("desc").attr("id", "svg-description");
+const trendAxes = trend.append("g").node();
+const trendLines = trend.append("g");
+const trendGuide = trend.append("g").node();
+
 function renderChart() {
   const width = Math.max(260, svg.clientWidth);
   const height = width < 550 ? 300 : 390;
   const left = 56, right = width - 14, top = 12, bottom = height - 31;
   const span = state.end - state.start;
-  const visible = dates.slice(state.start, state.end + 1);
-  const values = metros.flatMap((metro) =>
-    visible.map((_, offset) => metric(metro, state.start + offset)).filter((value) => value !== null));
+  const metro = selectedMetro();
+  const plottedMetros = metro ? [metro] : metros;
+  const series = plottedMetros.map((metro) => ({
+    metro,
+    points: d3.range(state.start, state.end + 1)
+      .map((index) => ({ index, value: metric(metro, index) })),
+  }));
+  const values = series.flatMap(({ points }) =>
+    points.map(({ value }) => value).filter((value) => value !== null));
   const min = Math.min(0, ...values);
   const max = Math.max(0, ...values);
   const roughStep = (max - min || 10) / 5;
@@ -124,17 +188,16 @@ function renderChart() {
   const step = ([1, 2, 2.5, 5, 10].find((factor) => factor * magnitude >= roughStep)) * magnitude;
   const low = Math.floor(min / step) * step;
   const high = Math.ceil(max / step) * step || step;
-  const x = (index) => left + (index - state.start) * (right - left) / span;
-  const y = (value) => bottom - (value - low) * (bottom - top) / (high - low);
+  const x = d3.scaleLinear().domain([state.start, state.end]).range([left, right]).clamp(true);
+  const y = d3.scaleLinear().domain([low, high]).range([bottom, top]);
 
-  svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
-  svg.replaceChildren();
-  mark("title", { id: "svg-title" }, svg, "Rent trends for 15 metro areas");
-  mark("desc", { id: "svg-description" }, svg,
-    `${$("trend-description").textContent}. Use the Inspect month control for exact values.`);
+  trend.attr("viewBox", `0 0 ${width} ${height}`);
+  trendTitle.text(metro ? `Rent trends for ${metro.name}` : "Rent trends for 15 metro areas");
+  trendDescription.text(`${$("trend-description").textContent}. Hover over the chart for exact values.`);
+  trendAxes.replaceChildren();
   for (let tick = low; tick < high + step / 2; tick += step) {
-    mark("line", { x1: left, x2: right, y1: y(tick), y2: y(tick), stroke: tick === 0 ? "#91a79f" : "#e3eae5" }, svg);
-    mark("text", { x: left - 7, y: y(tick) + 4, "text-anchor": "end" }, svg,
+    mark("line", { x1: left, x2: right, y1: y(tick), y2: y(tick), stroke: tick === 0 ? "#91a79f" : "#e3eae5" }, trendAxes);
+    mark("text", { x: left - 7, y: y(tick) + 4, "text-anchor": "end" }, trendAxes,
       state.mode === "dollars" ? money(tick) : `${Math.round(tick)}%`);
   }
   const tickCount = Math.min(span, width < 550 ? 2 : 5);
@@ -143,57 +206,54 @@ function renderChart() {
     mark("text", {
       x: x(index), y: bottom + 22,
       "text-anchor": tick === 0 ? "start" : tick === tickCount ? "end" : "middle",
-    }, svg, monthName(index));
+    }, trendAxes, monthName(index));
   }
 
-  const ordered = [...metros].sort((a, b) =>
-    Number(state.selected.includes(a.rank)) - Number(state.selected.includes(b.rank)));
-  for (const metro of ordered) {
-    const selected = state.selected.includes(metro.rank);
-    let path = "";
-    let started = false;
-    for (let index = state.start; index <= state.end; index++) {
-      const value = metric(metro, index);
-      if (value === null) {
-        started = false;
-        continue;
-      }
-      path += `${started ? "L" : "M"}${x(index).toFixed(2)},${y(value).toFixed(2)}`;
-      started = true;
-    }
-    mark("path", {
-      d: path, fill: "none", stroke: color(metro), "stroke-width": selected ? 2.9 : 1.3,
-      opacity: selected ? 1 : state.selected.length ? 0.26 : 0.74,
-    }, svg);
-  }
+  const line = d3.line()
+    .defined(({ value }) => value !== null)
+    .x(({ index }) => x(index))
+    .y(({ value }) => y(value))
+    .digits(2);
+  trendLines.selectAll("path")
+    .data(series, ({ metro }) => metro.rank)
+    .join("path")
+    .attr("d", ({ points }) => line(points))
+    .attr("fill", "none")
+    .attr("stroke", ({ metro }) => color(metro))
+    .attr("stroke-width", state.metro ? 2.9 : 1.3)
+    .attr("opacity", state.metro ? 1 : 0.74);
 
-  chart = { width, left, right, top, bottom, span, x, y, guide: mark("g", {}, svg) };
+  chart = { width, top, bottom, x, y, guide: trendGuide };
   inspectMonth();
 }
 
 function inspectMonth() {
   const { x, y, top, bottom, guide } = chart;
   const index = state.month;
-  const selectedRows = ranked(index).filter(({ metro }) => state.selected.includes(metro.rank));
-  const rows = state.selected.length ? selectedRows : ranked(index).slice(0, 3);
+  const rows = state.metro
+    ? ranked(index).filter(({ metro }) => metro.rank === state.metro)
+    : ranked(index).slice(0, 3);
   guide.replaceChildren();
   mark("line", {
     x1: x(index), x2: x(index), y1: top, y2: bottom,
     stroke: "#3d6359", "stroke-dasharray": "4 4",
   }, guide);
-  const label = document.createElement("strong");
-  label.textContent = monthName(index) + (state.selected.length ? "" : " · Top three");
-  $("readout").replaceChildren(label);
+  $("chart-month").textContent = monthName(index);
+  $("readout").replaceChildren();
+  if (!state.metro) {
+    const label = document.createElement("strong");
+    label.textContent = "Top three";
+    $("readout").append(label);
+  }
   for (const { metro, value } of rows) {
     mark("circle", {
       cx: x(index), cy: y(value), r: 4, fill: color(metro), stroke: "white", "stroke-width": 1,
     }, guide);
     const item = document.createElement("span");
-    item.style.color = state.selected.length ? color(metro) : "var(--ink)";
+    item.style.color = state.metro ? color(metro) : "var(--ink)";
     item.textContent = `${metro.name} ${valueLabel(value)}`;
     $("readout").append(item);
   }
-  $("inspect").value = index;
 }
 
 function setRange(start, end) {
@@ -203,33 +263,12 @@ function setRange(start, end) {
   render();
 }
 
-$("start").addEventListener("change", (event) => {
-  const start = Math.min(+event.target.value, last - 1);
-  setRange(start, Math.max(state.end, start + 1));
-});
-$("end").addEventListener("change", (event) => {
-  const end = Math.max(+event.target.value, 1);
-  setRange(Math.min(state.start, end - 1), end);
-});
-$("inspect").addEventListener("change", (event) => {
-  state.month = +event.target.value;
-  inspectMonth();
-});
 $("mode").addEventListener("change", (event) => {
   state.mode = event.target.value;
   render();
 });
 function toggleMetro(rank) {
-  if (state.selected.includes(rank)) {
-    state.selected = state.selected.filter((id) => id !== rank);
-  } else if (state.selected.length < palette.length) {
-    state.selected.push(rank);
-  } else {
-    const message = "Three metros highlighted. Deselect one to add another.";
-    $("selection-status").textContent = message;
-    $("map-readout").textContent = message;
-    return;
-  }
+  state.metro = state.metro === rank ? null : rank;
   render();
 }
 
@@ -237,25 +276,19 @@ $("ranking").addEventListener("click", (event) => {
   const button = event.target.closest("[data-rank]");
   if (button) toggleMetro(+button.dataset.rank);
 });
-$("clear").addEventListener("click", () => {
-  state.selected = [];
-  render();
-  $("ranking").firstElementChild?.focus({ preventScroll: true });
-});
 document.querySelector(".stories").addEventListener("click", (event) => {
   const button = event.target.closest("[data-story]");
   if (!button) return;
   const story = button.dataset.story;
   state.mode = "percent";
   const leader = story === "recent" ? recent : full;
-  state.selected = [leader.metro.rank];
+  state.metro = leader.metro.rank;
   setRange(story === "recent" ? last - 12 : 0, last);
 });
-svg.addEventListener("pointermove", (event) => {
+trend.on("pointermove", (event) => {
   const bounds = svg.getBoundingClientRect();
   const position = (event.clientX - bounds.left) * chart.width / bounds.width;
-  const fraction = Math.max(0, Math.min(1, (position - chart.left) / (chart.right - chart.left)));
-  const month = state.start + Math.round(fraction * chart.span);
+  const month = Math.round(chart.x.invert(position));
   if (month === state.month) return;
   state.month = month;
   inspectMonth();
@@ -264,7 +297,10 @@ svg.addEventListener("pointermove", (event) => {
 const metroMap = $("metro-map");
 metroMap.setAttribute("viewBox", mapData.viewBox);
 const statesLayer = mark("g", { class: "map-states", "aria-hidden": "true" }, metroMap);
-for (const path of mapData.states) mark("path", { d: path }, statesLayer);
+d3.select(statesLayer).selectAll("path")
+  .data(mapData.states)
+  .join("path")
+  .attr("d", (path) => path);
 
 const markerOffsets = {
   "Los Angeles, CA": [-10, 5],
@@ -275,9 +311,33 @@ const markerOffsets = {
 const connectors = mark("g", { class: "map-connectors", "aria-hidden": "true" }, metroMap);
 const markerLayer = mark("g", {}, metroMap);
 let activeMetro = null;
+let mapStatsMetro = null;
+
+function showMapMetro(metro) {
+  mapStatsMetro = metro;
+  state.metro = metro.rank;
+  render();
+}
+
+function renderMapStats() {
+  if (!mapStatsMetro) return;
+  const { name, rents } = mapStatsMetro;
+  const start = rents[state.start];
+  const end = rents[state.end];
+  const change = start === null || end === null ? null : end - start;
+  const changePercent = metric(mapStatsMetro, state.end, state.start, "percent");
+  $("stats-metro").textContent = name;
+  $("stats-start-label").textContent = `${monthName(state.start)} rent`;
+  $("stats-end-label").textContent = `${monthName(state.end)} rent`;
+  $("stats-start").textContent = start === null ? "—" : money(start);
+  $("stats-end").textContent = end === null ? "—" : money(end);
+  $("stats-dollar-change").textContent = change === null ? "—" : `${change > 0 ? "+" : ""}${money(change)}`;
+  $("stats-percent-change").textContent = changePercent === null ? "—" : percent(changePercent);
+  $("metro-stats").hidden = false;
+}
 
 function updateMapReadout() {
-  const metro = activeMetro ?? metros.find(({ rank }) => state.selected[0] === rank);
+  const metro = activeMetro ?? selectedMetro();
   $("map-readout").textContent = metro
     ? `${metro.name} · ${valueLabel(metric(metro, state.end))}`
     : "Choose a metro to compare its trend.";
@@ -308,11 +368,11 @@ const mapMarkers = metros.map((metro) => {
   });
   button.addEventListener("focus", show);
   button.addEventListener("blur", hide);
-  button.addEventListener("click", () => toggleMetro(metro.rank));
+  button.addEventListener("click", () => showMapMetro(metro));
   button.addEventListener("keydown", (event) => {
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
-      toggleMetro(metro.rank);
+      showMapMetro(metro);
     }
   });
   return { metro, button, title, bubble, ring };
@@ -322,15 +382,12 @@ function renderMap() {
   $("map-period").textContent = state.mode === "percent"
     ? `Percentage change · ${monthName(state.start)} to ${monthName(state.end)}`
     : `Typical monthly asking rent · ${monthName(state.end)}`;
-  $("map-scale").textContent = state.mode === "percent"
-    ? "Larger circles show bigger changes. Green indicates an increase and orange a decrease."
-    : "Larger circles show higher monthly asking rents.";
   const values = mapMarkers.map(({ metro }) => metric(metro, state.end));
   const max = Math.max(1, ...values.map(Math.abs));
   for (const [index, { metro, button, title, bubble, ring }] of mapMarkers.entries()) {
     const value = values[index];
     const radius = Math.sqrt(16 + 105 * Math.abs(value) / max);
-    const selected = state.selected.includes(metro.rank);
+    const selected = metro.rank === state.metro;
     const label = `${metro.name} · ${valueLabel(value)}`;
     title.textContent = label;
     button.setAttribute("aria-label", label);
@@ -341,9 +398,9 @@ function renderMap() {
     ring.setAttribute("r", radius + 3);
   }
   updateMapReadout();
+  renderMapStats();
 }
 
-state.selected = [full.metro.rank];
 render();
 new ResizeObserver(() => {
   if (Math.max(260, svg.clientWidth) !== chart.width) renderChart();
