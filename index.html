@@ -3,24 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Rent Changes Across 15 Largest U.S. Metros</title>
-  <link rel="stylesheet" href="styles.css?v=9">
+  <title>How rents changed in the 15 largest U.S. metro areas, 2015–2026</title>
+  <link rel="stylesheet" href="styles.css?v=13">
   <script defer src="data/rents.js"></script>
   <script defer src="data/map.js"></script>
   <script defer src="vendor/d3.v7.min.js"></script>
-  <script defer src="app.js?v=8"></script>
+  <script defer src="app.js?v=11"></script>
 </head>
 <body>
 <main>
   <header>
-    <p class="kicker">U.S. RENT TRENDS · 2015–2026</p>
-    <h1>Rent Changes Across<br>15 Largest U.S. Metros</h1>
+    <h1>How rents changed in the 15 largest U.S. metro areas, 2015–2026</h1>
     <p class="byline">Aarav Satashia and Aryaman Punshi | Group 15</p>
   </header>
 
   <section class="stories" aria-label="Explore key findings">
-    <button type="button" data-story="full" aria-pressed="true"><strong>Over the full period</strong><span id="full-insight"></span></button>
-    <button type="button" data-story="recent" aria-pressed="false"><strong>Over the latest year</strong><span id="recent-insight"></span></button>
+    <button type="button" data-story="full" aria-pressed="true"><strong>Jan 2015 – Oct 2026</strong><span id="full-insight"></span></button>
+    <button type="button" data-story="recent" aria-pressed="false"><strong>1 year (Oct 2025 – Oct 2026)</strong><span id="recent-insight"></span></button>
   </section>
 
   <section class="panel" aria-labelledby="trend-title">
@@ -44,10 +43,11 @@
       </fieldset>
       <label class="metro-control" for="metro">Metro <select id="metro"></select></label>
     </div>
-    <p class="hint">Hover over the chart to inspect a month.</p>
+    <p class="hint">Hover over a month to see exact figures.</p>
     <svg id="trend" role="img" aria-labelledby="svg-title svg-description"></svg>
     <p id="chart-month"></p>
     <div id="readout"></div>
+    <p class="caption">Each line tracks asking rent in one metro area, month by month. Two metros can end up with the same overall increase, but the lines show whether rents climbed steadily or jumped in just a few months.</p>
   </section>
 
   <section class="panel" aria-labelledby="ranking-title">
@@ -55,13 +55,14 @@
       <div><h2 id="ranking-title">Metro ranking</h2><p id="ranking-description"></p></div>
     </div>
     <div id="ranking"></div>
+    <p class="caption">The bars rank metros by rent growth over the selected period or by monthly rent in the final month. Switch between the two to see whether the places where rents rose fastest are also the most expensive.</p>
   </section>
 
   <section class="panel" aria-labelledby="map-title">
     <div class="panel-head">
       <div><h2 id="map-title">Rent across the U.S.</h2><p id="map-period"></p></div>
     </div>
-    <p class="hint" id="map-instructions">Hover or focus on a metro to see its value. Select a marker to see that metro’s rent statistics and trend.</p>
+    <p class="hint" id="map-instructions">Hover over a dot or use Tab to see the value. Select it to compare rent at the start and end of the period.</p>
     <svg id="metro-map" role="group" aria-labelledby="map-title" aria-describedby="map-instructions"></svg>
     <div class="map-key">
       <p id="map-readout" aria-live="polite"></p>
@@ -75,12 +76,12 @@
         <div><dt>Percentage change</dt><dd id="stats-percent-change"></dd></div>
       </dl>
     </div>
+    <p class="caption">Larger dots show higher monthly rents in the dollar view or bigger changes in either direction in the percentage view. Light blue dots with dark outlines mark rent declines.</p>
   </section>
 
   <footer>
-    <h2>Description</h2>
-    <h2>Sources</h2>
-    <p><a href="https://www.zillow.com/research/data/">Zillow Observed Rent Index (ZORI)</a>, seasonally adjusted, multifamily residences, metro geography.</p>
+    <h2>About the data</h2>
+    <p>We used the <a href="https://www.zillow.com/research/data/">Zillow Observed Rent Index (ZORI)</a> for multifamily homes. It tracks typical asking rents across each metro area and adjusts for seasonal changes.</p>
   </footer>
 </main>
 </body>

@@ -16,7 +16,7 @@ const percent = (value) => `${value > 0 ? "+" : ""}${value.toFixed(1)}%`;
 const valueLabel = (value) => value === null ? "—" :
   state.mode === "dollars" ? money(value) : percent(value);
 const selectedMetro = () => metros.find(({ rank }) => rank === state.metro);
-const color = (metro) => metro.rank === state.metro ? "#08695c" : "#647b74";
+const color = (metro) => metro.rank === state.metro ? "#0859ab" : "#426f9e";
 
 function metric(metro, index, start = state.start, mode = state.mode) {
   const rent = metro.rents[index];
@@ -34,8 +34,8 @@ function ranked(index = state.end, start = state.start, mode = state.mode) {
 
 const full = ranked(last, 0, "percent")[0];
 const recent = ranked(last, last - 12, "percent")[0];
-$("full-insight").textContent = `${full.metro.name} led with ${percent(full.value)}.`;
-$("recent-insight").textContent = `${recent.metro.name} rose the most, at ${percent(recent.value)}.`;
+$("full-insight").textContent = `Rent more than doubled in ${full.metro.name} (${percent(full.value)}).`;
+$("recent-insight").textContent = `Rent rose fastest in ${recent.metro.name} (${percent(recent.value)}).`;
 
 const monthsByYear = new Map();
 const monthOnly = new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" });
@@ -196,7 +196,7 @@ function renderChart() {
   trendDescription.text(`${$("trend-description").textContent}. Hover over the chart for exact values.`);
   trendAxes.replaceChildren();
   for (let tick = low; tick < high + step / 2; tick += step) {
-    mark("line", { x1: left, x2: right, y1: y(tick), y2: y(tick), stroke: tick === 0 ? "#91a79f" : "#e3eae5" }, trendAxes);
+    mark("line", { x1: left, x2: right, y1: y(tick), y2: y(tick), stroke: tick === 0 ? "#8da8c4" : "#dfe9f3" }, trendAxes);
     mark("text", { x: left - 7, y: y(tick) + 4, "text-anchor": "end" }, trendAxes,
       state.mode === "dollars" ? money(tick) : `${Math.round(tick)}%`);
   }
@@ -236,7 +236,7 @@ function inspectMonth() {
   guide.replaceChildren();
   mark("line", {
     x1: x(index), x2: x(index), y1: top, y2: bottom,
-    stroke: "#3d6359", "stroke-dasharray": "4 4",
+    stroke: "#234f7c", "stroke-dasharray": "4 4",
   }, guide);
   $("chart-month").textContent = monthName(index);
   $("readout").replaceChildren();
@@ -301,6 +301,32 @@ d3.select(statesLayer).selectAll("path")
   .data(mapData.states)
   .join("path")
   .attr("d", (path) => path);
+
+// Coordinates use the map's SVG viewBox. Small states have an extra pair
+// of coordinates for the end of the leader line inside the state.
+const stateLabels = {
+  AL: [506, 332], AZ: [163, 279], AR: [429, 302], CA: [57, 229],
+  CO: [252, 225], CT: [705, 165, 663, 152], DE: [685, 216, 644, 205],
+  FL: [591, 397], GA: [558, 335], ID: [151, 131], IL: [462, 216],
+  IN: [503, 210], IA: [410, 180], KS: [348, 239], KY: [522, 247],
+  LA: [425, 363], ME: [692, 82], MD: [674, 234, 636, 214],
+  MA: [639, 119, 662, 139], MI: [515, 145], MN: [398, 114],
+  MS: [467, 339], MO: [420, 241], MT: [223, 82], NE: [334, 188],
+  NV: [111, 193], NH: [662, 63, 674, 116], NJ: [695, 196, 650, 186],
+  NM: [237, 301], NY: [622, 146], NC: [604, 269], ND: [327, 85],
+  OH: [545, 198], OK: [359, 292], OR: [81, 111], PA: [601, 180],
+  RI: [713, 148, 681, 149], SC: [582, 302], SD: [326, 139],
+  TN: [510, 278], TX: [332, 361], UT: [176, 209], VT: [635, 78, 657, 109],
+  VA: [606, 235], WA: [105, 59], WV: [578, 224], WI: [451, 134],
+  WY: [235, 154],
+};
+const labels = mark("g", { class: "state-labels", "aria-hidden": "true" }, metroMap);
+for (const [code, [x, y, anchorX, anchorY]] of Object.entries(stateLabels)) {
+  if (anchorX !== undefined) {
+    mark("line", { x1: anchorX, y1: anchorY, x2: x < anchorX ? x + 6 : x - 10, y2: y }, labels);
+  }
+  mark("text", { x, y }, labels, code);
+}
 
 const markerOffsets = {
   "Los Angeles, CA": [-10, 5],
@@ -394,7 +420,8 @@ function renderMap() {
     button.setAttribute("aria-pressed", selected);
     button.style.setProperty("--marker-color", color(metro));
     bubble.setAttribute("r", radius);
-    bubble.setAttribute("fill", value < 0 ? "#a04427" : value === 0 ? "#647b74" : "#08695c");
+    bubble.setAttribute("fill", value < 0 ? "#8bd8ff" : value === 0 ? "#426f9e" : "#0859ab");
+    bubble.style.stroke = value < 0 ? "#164c80" : "white";
     ring.setAttribute("r", radius + 3);
   }
   updateMapReadout();
